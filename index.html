@@ -1475,12 +1475,14 @@
 
   const LONG_FORM_VIDEOS = [
     { url: "https://www.youtube.com/watch?v=FyldpSgWQrM", title: "Law Firm Ad" },
+    { url: "https://www.youtube.com/watch?v=azNwqp9KB_U", title: "Japan Vlog" },
+    { url: "https://www.youtube.com/watch?v=0VoAr7mXvO4", title: "Richy Promo Edit 2" },
     { url: "https://www.youtube.com/watch?v=dd_CPOQZ_YU", title: "BLACK ad" },
     { url: "https://www.youtube.com/watch?v=ehDbzA3Hfa0", title: "Arki Podcast" },
     { url: "https://www.youtube.com/watch?v=zMZVXJ-xdGA", title: "Evan Carmichael Edit" },
     { url: "https://www.youtube.com/watch?v=FLLGGNZ7KJ8", title: "Law Firm Ad 2" },
     { url: "https://www.youtube.com/watch?v=MB2YW5tAe5Y", title: "Richy Promo Edit" },
-    { url: "https://www.youtube.com/watch?v=T6rkkYNYju4", title: "Student Edit" },
+    { url: "https://www.youtube.com/watch?v=WzYq2Q3e0JI", title: "Student Edit" },
   ];
 
   const SHORT_FORM_VIDEOS = [
@@ -1490,8 +1492,14 @@
     { url: "https://youtube.com/shorts/q1POSRNOQis", title: "CASPER EDIT 3" },
     { url: "https://youtube.com/shorts/kX8l3FMWDp8", title: "CASPER EDIT 4" },
     { url: "https://www.youtube.com/shorts/UUPw2kAVfVg", title: "Creatine Promo" },
+    { url: "https://www.youtube.com/shorts/Gf_ih5W3bUI", title: "CASPER EDIT 5" },
     { url: "https://www.youtube.com/shorts/s_R0Xyu2z4Q", title: "Kelsey Creatine Ad" },
+    { url: "https://youtube.com/shorts/tyHCss_Gjr8", title: "HiProtein Jason Edit" },
+    { url: "https://youtube.com/shorts/vHqQjFauFt8", title: "CASPER EDIT 2" },
+    { url: "https://youtube.com/shorts/jfXUBnBrit0", title: "HiProtein Alex Edit" },
     { url: "https://www.youtube.com/shorts/uGv74FGVxuU", title: "Eric Creatine Promo" },
+    { url: "https://youtube.com/shorts/15u17hZhfYk", title: "Create Kaitlyn Edit" },
+    { url: "https://youtube.com/shorts/t19ShBqs4Tw", title: "CASPER EDIT 1" },
     { url: "https://www.youtube.com/shorts/N6PxZAe-5eI", title: "Cass Creatine Ad" },
   ];
 
@@ -1502,7 +1510,7 @@
   function getEmbedUrl(url) {
     if (!url) return null;
     const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (yt) return `https://www.youtube.com/embed/${yt[1]}?rel=0`;
+    if (yt) return `https://www.youtube.com/embed/${yt[1]}?rel=0&controls=0&modestbranding=1&showinfo=0&iv_load_policy=3&disablekb=1`;
     const vm = url.match(/vimeo\.com\/(\d+)/);
     if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
     return null;
