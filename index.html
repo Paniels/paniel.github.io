@@ -755,7 +755,7 @@
     background: var(--card2);
     cursor: pointer;
     transition: border-color var(--transition), transform var(--transition);
-    group: true;
+    isolation: isolate;
   }
 
   .video-card:hover {
@@ -1343,7 +1343,7 @@
 
     <div class="hero-float-card card-exp">
       <div class="hero-float-card-label">Experience</div>
-      <div class="hero-float-card-val">6+ Years</div>
+      <div class="hero-float-card-val">7+ Years</div>
     </div>
 
     <!-- Photo -->
@@ -1393,7 +1393,7 @@
 
     <div class="about-stats reveal reveal-delay-2">
       <div class="stat-card">
-        <div class="stat-number ">6+</div>
+        <div class="stat-number ">3+</div>
         <div class="stat-label">Years of Experience</div>
       </div>
       <div class="stat-card">
@@ -1853,8 +1853,12 @@
         // YT iframe API div
         const ytDiv = document.createElement('div');
         ytDiv.id = 'yt-' + cardId;
-        ytDiv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
+        ytDiv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
         card.appendChild(ytDiv);
+        // Transparent blocker so YouTube's native UI can never receive clicks
+        const blocker = document.createElement('div');
+        blocker.style.cssText = 'position:absolute;inset:0;z-index:4;background:transparent;';
+        card.appendChild(blocker);
         buildOverlay(card, cardId, true);
 
         // Title
@@ -1952,16 +1956,31 @@
       const player = new YT.Player('yt-' + cardId, {
         videoId: ytId,
         playerVars: {
-          controls: 0,          // hide native controls
-          modestbranding: 1,    // no YouTube logo
+          controls: 0,
+          modestbranding: 1,
           rel: 0,
           showinfo: 0,
-          iv_load_policy: 3,    // no annotations
+          iv_load_policy: 3,
           disablekb: 1,
           enablejsapi: 1,
+          playsinline: 1,
+          cc_load_policy: 0,
           origin: window.location.origin || '*',
         },
         events: {
+          onReady: (e) => {
+            // Push iframe up so YouTube's title bar & bottom bar are clipped outside the card
+            const iframe = e.target.getIframe();
+            iframe.style.cssText = [
+              'position:absolute',
+              'top:-62px',
+              'left:-2px',
+              'width:calc(100% + 4px)',
+              'height:calc(100% + 124px)',
+              'border:none',
+              'pointer-events:none',
+            ].join(';');
+          },
           onStateChange: (e) => {
             const overlay = card.querySelector('.vid-overlay');
             if (!overlay) return;
