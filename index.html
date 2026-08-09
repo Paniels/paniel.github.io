@@ -595,27 +595,7 @@
     font-weight: 400;
   }
 
-  .{
-    border: 1px dashed rgba(255,179,71,0.3);
-    border-radius: 4px;
-    padding: 0.2rem 0.4rem;
-    cursor: text;
-    transition: border-color 0.2s, background 0.2s;
-    outline: none;
-    display: inline-block;
-    min-width: 40px;
-  }
 
-  .:focus {
-    border-color: var(--amber);
-    background: rgba(255,179,71,0.05);
-  }
-
-  .[]:empty::before {
-    content: attr(data-placeholder);
-    color: rgba(255,179,71,0.4);
-    pointer-events: none;
-  }
 
   .about-stats {
     display: flex;
@@ -660,33 +640,111 @@
     margin: 0 auto 2.5rem;
   }
 
-  .video-grid {
-    display: grid;
-    gap: 1.5rem;
-    padding: 0 2.5rem;
-    max-width: 1200px;
-    margin: 0 auto;
+  /* ─── SLIDER WRAPPER ─── */
+  .slider-outer {
+    position: relative;
+    padding: 0;
   }
 
-  .video-grid.landscape-grid {
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  .slider-track-wrap {
+    overflow: hidden;
+    margin: 0 56px; /* space for arrow buttons */
   }
 
-  .video-grid.portrait-grid {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  }
-
-  /* Portrait strip — centered wrap */
-  .portrait-scroll-outer {
-    padding: 0 2.5rem;
-  }
-
-  .portrait-scroll-inner {
+  .slider-track {
     display: flex;
-    flex-wrap: wrap;
     gap: 1rem;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform;
+  }
+
+  /* Arrow buttons */
+  .slider-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,179,71,0.35);
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(8px);
+    color: var(--amber);
+    display: flex;
+    align-items: center;
     justify-content: center;
-    padding-bottom: 0.5rem;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .slider-btn:hover {
+    background: rgba(255,179,71,0.15);
+    border-color: var(--amber);
+    transform: translateY(-50%) scale(1.08);
+  }
+
+  .slider-btn:disabled {
+    opacity: 0.2;
+    cursor: default;
+    transform: translateY(-50%) scale(1);
+  }
+
+  .slider-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--amber);
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .slider-btn-prev { left: 6px; }
+  .slider-btn-next { right: 6px; }
+
+  /* Dot indicators */
+  .slider-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 1.25rem;
+  }
+
+  .slider-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255,179,71,0.2);
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+    padding: 0;
+  }
+
+  .slider-dot.active {
+    background: var(--amber);
+    transform: scale(1.3);
+  }
+
+  /* Card sizes inside slider */
+  .landscape-card {
+    flex-shrink: 0;
+    width: 380px;
+    aspect-ratio: 16/9;
+  }
+
+  .portrait-card {
+    flex-shrink: 0;
+    width: 210px;
+    aspect-ratio: 9/16;
+  }
+
+  @media (max-width: 768px) {
+    .slider-track-wrap { margin: 0 44px; }
+    .landscape-card { width: 280px; }
+    .portrait-card { width: 160px; }
   }
 
   .video-card {
@@ -1138,7 +1196,7 @@
         <span class="hero-stat-label">Projects</span>
       </div>
       <div class="hero-stat">
-        <span class="hero-stat-num">5+</span>
+        <span class="hero-stat-num">3</span>
         <span class="hero-stat-label">Companies</span>
       </div>
       <div class="hero-stat">
@@ -1170,7 +1228,7 @@
 
     <div class="about-stats reveal reveal-delay-2">
       <div class="stat-card">
-        <div class="stat-number ">7+</div>
+        <div class="stat-number ">3+</div>
         <div class="stat-label">Years of Experience</div>
       </div>
       <div class="stat-card">
@@ -1202,9 +1260,18 @@
     <h2 class="section-title">Long Form Edits</h2>
     <p style="color:var(--muted); font-size:0.875rem; margin-top:0.5rem;">YouTube videos, documentaries, vlogs, and brand films</p>
   </div>
-
-  <div class="video-grid landscape-grid" id="longFormGrid">
+  <div class="slider-outer">
+    <button class="slider-btn slider-btn-prev" id="longPrev" aria-label="Previous">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="slider-track-wrap">
+      <div class="slider-track" id="longFormGrid"></div>
+    </div>
+    <button class="slider-btn slider-btn-next" id="longNext" aria-label="Next">
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
   </div>
+  <div class="slider-dots" id="longDots"></div>
 </div>
 
 <!-- ─── SHORT FORM REEL ─── -->
@@ -1214,9 +1281,18 @@
     <h2 class="section-title">Reels &amp; Shorts</h2>
     <p style="color:var(--muted); font-size:0.875rem; margin-top:0.5rem;">Instagram Reels, TikTok, YouTube Shorts — vertical format edits</p>
   </div>
-  <div class="portrait-scroll-outer">
-    <div class="portrait-scroll-inner" id="shortFormGrid" style="justify-content:center;"></div>
+  <div class="slider-outer">
+    <button class="slider-btn slider-btn-prev" id="shortPrev" aria-label="Previous">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="slider-track-wrap">
+      <div class="slider-track" id="shortFormGrid"></div>
+    </div>
+    <button class="slider-btn slider-btn-next" id="shortNext" aria-label="Next">
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
   </div>
+  <div class="slider-dots" id="shortDots"></div>
 </div>
 
 <!-- ─── SKILLS ─── -->
@@ -1272,17 +1348,8 @@
       </div>
     </div>
 
-   <div class="exp-item reveal reveal-delay-2">
-      <div class="exp-date">2024 – 2025</div>
-      <div>
-        <div class="exp-role">Video Editor</div>
-        <div class="exp-company">Casper SMC</div>
-        <div class="exp-desc">Produced and edited compelling video content designed to inspire and motivate viewers. Leveraged dynamic pacing, impactful sound design, and motion graphics to craft emotionally resonant narratives that drove audience engagement and retention.</div>
-      </div>
-    </div>
-   
-    <div class="exp-item reveal reveal-delay-3">
-      <div class="exp-date">2023 – 2024</div>
+    <div class="exp-item reveal reveal-delay-2">
+      <div class="exp-date">2020 – 2021</div>
       <div>
         <div class="exp-role">Video Editor</div>
         <div class="exp-company">TryCreate Company</div>
@@ -1290,7 +1357,7 @@
       </div>
     </div>
 
-    <div class="exp-item reveal reveal-delay-4">
+    <div class="exp-item reveal reveal-delay-3">
       <div class="exp-date">2018 – Present</div>
       <div>
         <div class="exp-role">Video Editor</div>
@@ -1341,7 +1408,7 @@
         <div class="contact-links">
           <a class="contact-link" href="mailto:franielsanbuenaventurasorno@gmail.com">
             <span class="contact-link-icon">✉</span>
-            <span>franielsornoo@gmail.com</span>
+            <span>franielsanbuenaventurasorno@gmail.com</span>
           </a>
           <a class="contact-link" href="tel:+639086829431">
             <span class="contact-link-icon">☎</span>
@@ -1349,11 +1416,11 @@
           </a>
           <a class="contact-link" href="#">
             <span class="contact-link-icon">▶</span>
-            <span>youtube.com/@panieledits</span>
+            <span>youtube.com/@yourchannel</span>
           </a>
           <a class="contact-link" href="#">
             <span class="contact-link-icon">@</span>
-            <span>@franiel.creatives on Instagram / TikTok</span>
+            <span>@yourhandle on Instagram / TikTok</span>
           </a>
         </div>
       </div>
@@ -1405,6 +1472,7 @@
      Leave url as "" to show a placeholder card instead.
   ═══════════════════════════════════════════════════════ */
 
+
   const LONG_FORM_VIDEOS = [
     { url: "https://www.youtube.com/watch?v=FyldpSgWQrM", title: "Law Firm Ad" },
     { url: "https://www.youtube.com/watch?v=dd_CPOQZ_YU", title: "BLACK ad" },
@@ -1452,13 +1520,12 @@
       </div>`;
   }
 
+  /* ─── BUILD VIDEO CARDS ─── */
   function buildCards(videos, container, isPortrait) {
-    const delays = ['reveal-delay-1','reveal-delay-2','reveal-delay-3','reveal-delay-4'];
-    videos.forEach((v, i) => {
+    videos.forEach((v) => {
       const embedUrl = getEmbedUrl(v.url);
       const card = document.createElement('div');
-      card.className = `video-card ${isPortrait ? 'portrait-card' : 'landscape-card'} reveal ${delays[i % delays.length]}`;
-
+      card.className = `video-card ${isPortrait ? 'portrait-card' : 'landscape-card'}`;
       if (embedUrl) {
         card.innerHTML = `
           <iframe src="${embedUrl}" style="position:absolute;inset:0;width:100%;height:100%;border:none;border-radius:5px;"
@@ -1473,28 +1540,92 @@
     });
   }
 
-  // Render videos
-  buildCards(LONG_FORM_VIDEOS, document.getElementById('longFormGrid'), false);
+  /* ─── SLIDER LOGIC ─── */
+  function initSlider(trackId, prevId, nextId, dotsId, isPortrait) {
+    const track = document.getElementById(trackId);
+    const prev  = document.getElementById(prevId);
+    const next  = document.getElementById(nextId);
+    const dotsEl= document.getElementById(dotsId);
+    if (!track) return;
+
+    let index = 0;
+
+    function cardWidth() {
+      const card = track.querySelector('.video-card');
+      if (!card) return 0;
+      return card.getBoundingClientRect().width + parseFloat(getComputedStyle(track).gap);
+    }
+
+    function visibleCount() {
+      const card = track.querySelector('.video-card');
+      if (!card) return 1;
+      const wrap = track.parentElement;
+      return Math.floor(wrap.getBoundingClientRect().width / cardWidth()) || 1;
+    }
+
+    function totalCards() { return track.children.length; }
+
+    function maxIndex() {
+      return Math.max(0, totalCards() - visibleCount());
+    }
+
+    function buildDots() {
+      dotsEl.innerHTML = '';
+      const pages = maxIndex() + 1;
+      for (let i = 0; i < pages; i++) {
+        const d = document.createElement('button');
+        d.className = 'slider-dot' + (i === 0 ? ' active' : '');
+        d.addEventListener('click', () => goTo(i));
+        dotsEl.appendChild(d);
+      }
+    }
+
+    function updateDots() {
+      dotsEl.querySelectorAll('.slider-dot').forEach((d, i) => {
+        d.classList.toggle('active', i === index);
+      });
+    }
+
+    function goTo(i) {
+      index = Math.max(0, Math.min(i, maxIndex()));
+      track.style.transform = `translateX(-${index * cardWidth()}px)`;
+      prev.disabled = index === 0;
+      next.disabled = index >= maxIndex();
+      updateDots();
+    }
+
+    prev.addEventListener('click', () => goTo(index - 1));
+    next.addEventListener('click', () => goTo(index + 1));
+
+    // Touch / swipe
+    let touchStartX = 0;
+    track.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+    track.addEventListener('touchend', e => {
+      const diff = touchStartX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 40) goTo(index + (diff > 0 ? 1 : -1));
+    });
+
+    buildDots();
+    goTo(0);
+    window.addEventListener('resize', () => { buildDots(); goTo(Math.min(index, maxIndex())); });
+  }
+
+  /* ─── RENDER & INIT ─── */
+  buildCards(LONG_FORM_VIDEOS,  document.getElementById('longFormGrid'),  false);
   buildCards(SHORT_FORM_VIDEOS, document.getElementById('shortFormGrid'), true);
+
+  initSlider('longFormGrid',  'longPrev',  'longNext',  'longDots',  false);
+  initSlider('shortFormGrid', 'shortPrev', 'shortNext', 'shortDots', true);
 
   /* ─── SCROLL REVEAL ─── */
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(el => {
-      if (el.isIntersecting) {
-        el.target.classList.add('visible');
-        observer.unobserve(el.target);
-      }
+      if (el.isIntersecting) { el.target.classList.add('visible'); observer.unobserve(el.target); }
     });
   }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
-
   document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
-  // Re-observe dynamically added cards after a tick
-  setTimeout(() => {
-    document.querySelectorAll('.video-card.reveal:not(.visible)').forEach(el => observer.observe(el));
-  }, 100);
-
-  /* ─── NAV SHRINK ON SCROLL ─── */
+  /* ─── NAV SHRINK ─── */
   window.addEventListener('scroll', () => {
     const nav = document.querySelector('nav');
     nav.style.padding = window.scrollY > 60 ? '0.75rem 2.5rem' : '1.25rem 2.5rem';
