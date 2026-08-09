@@ -1017,6 +1017,171 @@
 
   .form-btn:hover { opacity: 0.85; }
 
+  /* ─── CUSTOM VIDEO OVERLAY CONTROLS ─── */
+  .vid-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  /* Hide controls by default, show on hover or when paused */
+  .vid-overlay .vid-controls,
+  .vid-overlay .vid-gradient-top {
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+  .vid-overlay .vid-center-btn {
+    opacity: 1;
+    transition: opacity 0.25s ease;
+  }
+
+  /* Show when paused (not playing) */
+  .vid-overlay:not(.is-playing) .vid-controls,
+  .vid-overlay:not(.is-playing) .vid-gradient-top {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* Show on hover OR when controls-visible class added */
+  .vid-overlay:hover .vid-controls,
+  .vid-overlay:hover .vid-gradient-top,
+  .vid-overlay.controls-visible .vid-controls,
+  .vid-overlay.controls-visible .vid-gradient-top {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* Hide center button when playing and not hovering */
+  .vid-overlay.is-playing:not(:hover):not(.controls-visible) .vid-center-btn {
+    opacity: 0;
+  }
+
+  .vid-gradient-top {
+    background: linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, transparent 100%);
+    height: 48px;
+    flex-shrink: 0;
+  }
+
+  .vid-center-btn {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: all;
+  }
+
+  .vid-play-ring {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    border: 2px solid rgba(255,255,255,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.2s;
+    backdrop-filter: blur(4px);
+  }
+
+  .vid-center-btn:hover .vid-play-ring {
+    background: rgba(255,179,71,0.25);
+    border-color: var(--amber);
+    transform: scale(1.1);
+  }
+
+  .vid-controls {
+    background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 100%);
+    padding: 6px 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .vid-progress-wrap {
+    position: relative;
+    height: 16px;
+    display: flex;
+    align-items: center;
+  }
+
+  .vid-progress-bar {
+    position: absolute;
+    left: 0; right: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .vid-progress-fill {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 2px;
+    transition: width 0.15s linear;
+    width: 0%;
+  }
+
+  .vid-progress-thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--amber);
+    left: 0%;
+    pointer-events: none;
+    transition: left 0.15s linear;
+  }
+
+  .vid-progress-input {
+    position: absolute;
+    left: 0; right: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+    height: 16px;
+    margin: 0;
+    z-index: 2;
+  }
+
+  .vid-bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .vid-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.9;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .vid-btn:hover { opacity: 1; }
+
+  .vid-time {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.85);
+    font-family: 'Inter', monospace;
+    letter-spacing: 0.04em;
+    flex: 1;
+  }
+
+  .vid-mute, .vid-fs { margin-left: 2px; }
+
   /* ─── FOOTER ─── */
   footer {
     border-top: 1px solid var(--border);
@@ -1472,7 +1637,6 @@
      Leave url as "" to show a placeholder card instead.
   ═══════════════════════════════════════════════════════ */
 
-
   const LONG_FORM_VIDEOS = [
     { url: "https://www.youtube.com/watch?v=FyldpSgWQrM", title: "Law Firm Ad" },
     { url: "https://www.youtube.com/watch?v=azNwqp9KB_U", title: "Japan Vlog" },
@@ -1507,41 +1671,220 @@
      ⬆ EDIT ABOVE THIS LINE ONLY — don't touch below
   ═══════════════════════════════════════════════════════ */
 
-  function getEmbedUrl(url) {
+  /* ─── YOUTUBE ID EXTRACTOR ─── */
+  function getYTId(url) {
     if (!url) return null;
-    const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (yt) return `https://www.youtube.com/embed/${yt[1]}?rel=0&controls=0&modestbranding=1&showinfo=0&iv_load_policy=3&disablekb=1`;
-    const vm = url.match(/vimeo\.com\/(\d+)/);
-    if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
-    return null;
+    const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+  function getVimeoId(url) {
+    if (!url) return null;
+    const m = url.match(/vimeo\.com\/(\d+)/);
+    return m ? m[1] : null;
   }
 
-  function makePlaceholder(label) {
-    return `
-      <div class="video-placeholder" style="height:100%;">
-        <div class="play-btn" style="opacity:0.3;">
-          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#FFB347"/></svg>
+  /* ─── ALL PLAYER INSTANCES ─── */
+  const ytPlayers = {}; // cardId -> YT.Player
+
+  /* ─── CUSTOM OVERLAY CONTROLS ─── */
+  const PLAY_ICON = `<svg viewBox="0 0 24 24" fill="white" width="28" height="28"><path d="M8 5v14l11-7z"/></svg>`;
+  const PAUSE_ICON = `<svg viewBox="0 0 24 24" fill="white" width="28" height="28"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>`;
+  const FULLSCREEN_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" width="18" height="18"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`;
+
+  function formatTime(sec) {
+    sec = Math.floor(sec || 0);
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s.toString().padStart(2,'0')}`;
+  }
+
+  function buildOverlay(cardEl, cardId, isYT) {
+    const overlay = document.createElement('div');
+    overlay.className = 'vid-overlay';
+    overlay.innerHTML = `
+      <div class="vid-gradient-top"></div>
+      <div class="vid-center-btn" id="playbtn-${cardId}">
+        <div class="vid-play-ring">${PLAY_ICON}</div>
+      </div>
+      <div class="vid-controls">
+        <div class="vid-progress-wrap">
+          <div class="vid-progress-bar">
+            <div class="vid-progress-fill" id="fill-${cardId}"></div>
+            <div class="vid-progress-thumb" id="thumb-${cardId}"></div>
+          </div>
+          <input class="vid-progress-input" id="seek-${cardId}" type="range" min="0" max="100" value="0" step="0.1">
         </div>
-        <span style="font-size:0.7rem;color:rgba(255,179,71,0.45);text-align:center;padding:0 1rem;line-height:1.6;">
-          No video yet<br><span style="color:rgba(255,179,71,0.25);font-size:0.6rem;">Add a URL in the VIDEOS config</span>
-        </span>
+        <div class="vid-bottom-row">
+          <button class="vid-btn vid-playpause" id="pp-${cardId}">${PLAY_ICON}</button>
+          <span class="vid-time" id="time-${cardId}">0:00 / 0:00</span>
+          <button class="vid-btn vid-mute" id="mute-${cardId}">
+            <svg viewBox="0 0 24 24" fill="white" width="18" height="18"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          </button>
+          <button class="vid-btn vid-fs" id="fs-${cardId}">${FULLSCREEN_ICON}</button>
+        </div>
       </div>`;
+    cardEl.appendChild(overlay);
+
+    // State
+    let playing = false, muted = false, dragging = false;
+    let progressInterval = null;
+
+    const ppBtn    = overlay.querySelector(`#pp-${cardId}`);
+    const centerBtn= overlay.querySelector(`#playbtn-${cardId}`);
+    const fillEl   = overlay.querySelector(`#fill-${cardId}`);
+    const thumbEl  = overlay.querySelector(`#thumb-${cardId}`);
+    const seekEl   = overlay.querySelector(`#seek-${cardId}`);
+    const timeEl   = overlay.querySelector(`#time-${cardId}`);
+    const muteBtn  = overlay.querySelector(`#mute-${cardId}`);
+    const fsBtn    = overlay.querySelector(`#fs-${cardId}`);
+
+    function getPlayer() { return isYT ? ytPlayers[cardId] : null; }
+
+    function setProgress(pct) {
+      fillEl.style.width = pct + '%';
+      thumbEl.style.left = pct + '%';
+      seekEl.value = pct;
+    }
+
+    function updateTime() {
+      const p = getPlayer();
+      if (!p || typeof p.getCurrentTime !== 'function') return;
+      try {
+        const cur = p.getCurrentTime();
+        const dur = p.getDuration();
+        if (!dur) return;
+        const pct = (cur / dur) * 100;
+        setProgress(pct);
+        timeEl.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      } catch(e) {}
+    }
+
+    function startPolling() {
+      clearInterval(progressInterval);
+      progressInterval = setInterval(updateTime, 250);
+    }
+    function stopPolling() { clearInterval(progressInterval); }
+
+    function setPlaying(state) {
+      playing = state;
+      ppBtn.innerHTML = state ? PAUSE_ICON : PLAY_ICON;
+      centerBtn.querySelector('.vid-play-ring').innerHTML = state ? PAUSE_ICON : PLAY_ICON;
+      overlay.classList.toggle('is-playing', state);
+      if (state) startPolling(); else stopPolling();
+    }
+
+    function togglePlay() {
+      const p = getPlayer();
+      if (!p) return;
+      try {
+        if (playing) { p.pauseVideo(); setPlaying(false); }
+        else         { p.playVideo();  setPlaying(true);  }
+      } catch(e) {}
+    }
+
+    ppBtn.addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+    centerBtn.addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+
+    muteBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const p = getPlayer(); if (!p) return;
+      muted = !muted;
+      muted ? p.mute() : p.unMute();
+      muteBtn.style.opacity = muted ? '0.4' : '1';
+    });
+
+    fsBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const container = cardEl;
+      if (!document.fullscreenElement) container.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    // Seek bar
+    seekEl.addEventListener('mousedown', () => { dragging = true; stopPolling(); });
+    seekEl.addEventListener('input', () => {
+      const p = getPlayer(); if (!p) return;
+      try {
+        const pct = parseFloat(seekEl.value);
+        setProgress(pct);
+        const dur = p.getDuration();
+        timeEl.textContent = `${formatTime((pct/100)*dur)} / ${formatTime(dur)}`;
+      } catch(e) {}
+    });
+    seekEl.addEventListener('change', () => {
+      const p = getPlayer(); if (!p) return;
+      try {
+        const pct = parseFloat(seekEl.value);
+        p.seekTo((pct / 100) * p.getDuration(), true);
+      } catch(e) {}
+      dragging = false;
+      if (playing) startPolling();
+    });
+
+    // Auto-hide controls
+    let hideTimer;
+    overlay.addEventListener('mousemove', () => {
+      overlay.classList.add('controls-visible');
+      clearTimeout(hideTimer);
+      if (playing) hideTimer = setTimeout(() => overlay.classList.remove('controls-visible'), 2500);
+    });
+    overlay.addEventListener('mouseleave', () => {
+      if (playing) overlay.classList.remove('controls-visible');
+    });
+
+    // Expose setPlaying for YT API callbacks
+    overlay._setPlaying = setPlaying;
+    return overlay;
   }
 
   /* ─── BUILD VIDEO CARDS ─── */
+  let cardCounter = 0;
+
   function buildCards(videos, container, isPortrait) {
     videos.forEach((v) => {
-      const embedUrl = getEmbedUrl(v.url);
+      const ytId = getYTId(v.url);
+      const vmId = getVimeoId(v.url);
       const card = document.createElement('div');
+      const cardId = 'vc' + (cardCounter++);
       card.className = `video-card ${isPortrait ? 'portrait-card' : 'landscape-card'}`;
-      if (embedUrl) {
+      card.id = cardId;
+
+      if (ytId) {
+        // YT iframe API div
+        const ytDiv = document.createElement('div');
+        ytDiv.id = 'yt-' + cardId;
+        ytDiv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
+        card.appendChild(ytDiv);
+        buildOverlay(card, cardId, true);
+
+        // Title
+        const meta = document.createElement('div');
+        meta.className = 'video-meta';
+        meta.innerHTML = `<span>${v.title}</span>`;
+        card.appendChild(meta);
+
+        // Store for YT API init
+        card.dataset.ytId = ytId;
+        card.dataset.cardId = cardId;
+
+      } else if (vmId) {
+        // Vimeo — clean embed (Vimeo allows hiding controls)
         card.innerHTML = `
-          <iframe src="${embedUrl}" style="position:absolute;inset:0;width:100%;height:100%;border:none;border-radius:5px;"
+          <iframe src="https://player.vimeo.com/video/${vmId}?badge=0&autopause=0&player_id=0&app_id=58479&controls=1"
+            style="position:absolute;inset:0;width:100%;height:100%;border:none;border-radius:5px;"
             allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>
           <div class="video-meta"><span>${v.title}</span></div>`;
       } else {
+        // Placeholder
         card.innerHTML = `
-          ${makePlaceholder(v.title)}
+          <div class="video-placeholder" style="height:100%;">
+            <div class="play-btn" style="opacity:0.3;">
+              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#FFB347"/></svg>
+            </div>
+            <span style="font-size:0.7rem;color:rgba(255,179,71,0.45);text-align:center;padding:0 1rem;line-height:1.6;">
+              No video yet<br><span style="color:rgba(255,179,71,0.25);font-size:0.6rem;">Add a URL in the VIDEOS config</span>
+            </span>
+          </div>
           <div class="video-meta"><span>${v.title}</span></div>`;
       }
       container.appendChild(card);
@@ -1549,13 +1892,12 @@
   }
 
   /* ─── SLIDER LOGIC ─── */
-  function initSlider(trackId, prevId, nextId, dotsId, isPortrait) {
+  function initSlider(trackId, prevId, nextId, dotsId) {
     const track = document.getElementById(trackId);
     const prev  = document.getElementById(prevId);
     const next  = document.getElementById(nextId);
     const dotsEl= document.getElementById(dotsId);
     if (!track) return;
-
     let index = 0;
 
     function cardWidth() {
@@ -1563,37 +1905,25 @@
       if (!card) return 0;
       return card.getBoundingClientRect().width + parseFloat(getComputedStyle(track).gap);
     }
-
     function visibleCount() {
       const card = track.querySelector('.video-card');
       if (!card) return 1;
-      const wrap = track.parentElement;
-      return Math.floor(wrap.getBoundingClientRect().width / cardWidth()) || 1;
+      return Math.floor(track.parentElement.getBoundingClientRect().width / cardWidth()) || 1;
     }
-
-    function totalCards() { return track.children.length; }
-
-    function maxIndex() {
-      return Math.max(0, totalCards() - visibleCount());
-    }
+    function maxIndex() { return Math.max(0, track.children.length - visibleCount()); }
 
     function buildDots() {
       dotsEl.innerHTML = '';
-      const pages = maxIndex() + 1;
-      for (let i = 0; i < pages; i++) {
+      for (let i = 0; i <= maxIndex(); i++) {
         const d = document.createElement('button');
         d.className = 'slider-dot' + (i === 0 ? ' active' : '');
         d.addEventListener('click', () => goTo(i));
         dotsEl.appendChild(d);
       }
     }
-
     function updateDots() {
-      dotsEl.querySelectorAll('.slider-dot').forEach((d, i) => {
-        d.classList.toggle('active', i === index);
-      });
+      dotsEl.querySelectorAll('.slider-dot').forEach((d,i) => d.classList.toggle('active', i === index));
     }
-
     function goTo(i) {
       index = Math.max(0, Math.min(i, maxIndex()));
       track.style.transform = `translateX(-${index * cardWidth()}px)`;
@@ -1604,26 +1934,55 @@
 
     prev.addEventListener('click', () => goTo(index - 1));
     next.addEventListener('click', () => goTo(index + 1));
-
-    // Touch / swipe
-    let touchStartX = 0;
-    track.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
-    track.addEventListener('touchend', e => {
-      const diff = touchStartX - e.changedTouches[0].clientX;
+    let tx = 0;
+    track.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+    track.addEventListener('touchend',   e => {
+      const diff = tx - e.changedTouches[0].clientX;
       if (Math.abs(diff) > 40) goTo(index + (diff > 0 ? 1 : -1));
     });
-
-    buildDots();
-    goTo(0);
+    buildDots(); goTo(0);
     window.addEventListener('resize', () => { buildDots(); goTo(Math.min(index, maxIndex())); });
   }
+
+  /* ─── YOUTUBE IFRAME API INIT ─── */
+  function onYouTubeIframeAPIReady() {
+    document.querySelectorAll('[data-yt-id]').forEach(card => {
+      const ytId   = card.dataset.ytId;
+      const cardId = card.dataset.cardId;
+      const player = new YT.Player('yt-' + cardId, {
+        videoId: ytId,
+        playerVars: {
+          controls: 0,          // hide native controls
+          modestbranding: 1,    // no YouTube logo
+          rel: 0,
+          showinfo: 0,
+          iv_load_policy: 3,    // no annotations
+          disablekb: 1,
+          enablejsapi: 1,
+          origin: window.location.origin || '*',
+        },
+        events: {
+          onStateChange: (e) => {
+            const overlay = card.querySelector('.vid-overlay');
+            if (!overlay) return;
+            if (e.data === YT.PlayerState.PLAYING) overlay._setPlaying(true);
+            else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) overlay._setPlaying(false);
+          }
+        }
+      });
+      ytPlayers[cardId] = player;
+    });
+  }
+  // Load YT API
+  const ytScript = document.createElement('script');
+  ytScript.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(ytScript);
 
   /* ─── RENDER & INIT ─── */
   buildCards(LONG_FORM_VIDEOS,  document.getElementById('longFormGrid'),  false);
   buildCards(SHORT_FORM_VIDEOS, document.getElementById('shortFormGrid'), true);
-
-  initSlider('longFormGrid',  'longPrev',  'longNext',  'longDots',  false);
-  initSlider('shortFormGrid', 'shortPrev', 'shortNext', 'shortDots', true);
+  initSlider('longFormGrid',  'longPrev',  'longNext',  'longDots');
+  initSlider('shortFormGrid', 'shortPrev', 'shortNext', 'shortDots');
 
   /* ─── SCROLL REVEAL ─── */
   const observer = new IntersectionObserver((entries) => {
